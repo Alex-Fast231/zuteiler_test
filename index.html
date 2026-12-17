@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doku-Zuordnung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ececea);--mute:light-dark(#5c5c58,#a3a39e);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--acc:#ffe600;--card:light-dark(#f3f3f1,#222220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:500;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--ink);background:var(--bg);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button.ghost{border-color:transparent;background:transparent;text-decoration:underline;padding:0 8px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--plane);padding:28px 20px 24px}
+header div{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:8px 0 0;color:var(--mute);max-width:62ch}
+</style>
+<header><div>
+<h1>Doku-Zuordnung</h1>
+<p>Alte Behandlungsnotizen rein, in beliebiger Reihenfolge. Raus kommt pro Patient eine Liste, nach Datum sortiert.</p>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,380px) minmax(0,1fr)}aside{position:sticky;top:16px;align-self:start}}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--ink)}
+.tabs button{border:0;border-radius:4px 4px 0 0;background:transparent}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.pane{padding-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.msg{font-size:14px;margin-top:10px;padding:8px 10px;border-left:4px solid var(--acc);background:var(--card)}
+.msg:empty{display:none}
+pre.ex{background:var(--card);padding:10px;font-size:13px;border-radius:4px;margin:8px 0 0;overflow-x:auto}
+</style>
+<main>
+<aside>
+<div class="tabs" role="tablist">
+<button role="tab" id="t2" aria-selected="true">Liste einfügen</button>
+<button role="tab" id="t1" aria-selected="false">Einzeln</button>
+</div>
+
+<div class="pane" id="p1" hidden>
+<label for="fName">Patient</label>
+<input id="fName" list="names" placeholder="z. B. Frau Meier" autocomplete="off">
+<datalist id="names"></datalist>
+<label for="fDates">Datum (mehrere mit Komma)</label>
+<input id="fDates" placeholder="2.5., 6.5., 12.5." autocomplete="off">
+<label for="fDoku">Was wurde gemacht</label>
+<textarea id="fDoku" rows="3" placeholder="Gangschule am Rollator, Treppe"></textarea>
+<label for="fTher">Therapeut (optional)</label>
+<input id="fTher" autocomplete="off">
+<div class="row">
+<button class="pri" id="bAdd">Eintragen</button>
+<button class="ghost" id="bCancel" hidden>Abbrechen</button>
+</div>
+<p class="hint">Ohne Jahr gilt das Jahr unten bei „Jahr ergänzen“.</p>
+</div>
+
+<div class="pane" id="p2">
+<label for="fBulk">Liste einfügen</label>
+<textarea id="fBulk" rows="10" placeholder="Zeilen hier einfügen, Reihenfolge egal"></textarea>
+<p class="hint">Jede Zeile mit Name, Datum und Doku. Diese Schreibweisen gehen, auch gemischt:</p>
+<pre class="ex">Meier 2.5. Gangschule Rollator
+Huber, 3.5.2026, Transfer Bett–Stuhl
+12.5.; Frau Meier; Treppe 6 Stufen
+Schmid 8.5., 15.5. Atemtherapie
+
+Frau Weber
+4.5. Mobilisation
+11.5. Gehen am Rollator</pre>
+<div class="row"><button class="pri" id="bBulk">Einordnen</button></div>
+</div>
+
+<label for="fYear">Jahr ergänzen</label>
+<select id="fYear"><option>2025</option><option selected>2026</option><option>2027</option></select>
+<div class="msg" id="msg" role="status"></div>
+</aside>
+
+<style>
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.bar>div{flex:1 1 200px}
+.stats{display:flex;gap:24px;flex-wrap:wrap;margin:18px 0 6px}
+.stats b{display:block;font-size:34px;font-weight:700;line-height:1}
+.stats span{font-size:14px;color:var(--mute)}
+.pat{border-top:2px solid var(--ink);margin-top:22px;padding-top:10px}
+.pat summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;cursor:pointer;list-style:none;min-height:44px;padding:4px 0}
+.pat summary::-webkit-details-marker{display:none}
+.pat h3{font-size:22px}
+.pat h3 mark{background:var(--acc);color:#111;padding:0 6px;border-radius:3px;font-size:15px;margin-left:8px;vertical-align:middle}
+.pat .rng{font-size:14px;color:var(--mute)}
+ol{list-style:none;margin:6px 0 0;padding:0}
+li{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:start}
+li time{font-weight:500;font-variant-numeric:tabular-nums}
+li .th{font-size:13px;color:var(--mute)}
+li .act{display:flex}
+li .act button{min-height:36px;padding:0 8px;font-size:14px;border:0;background:transparent;text-decoration:underline;color:var(--mute)}
+li.dup time::after{content:" ·2×";color:var(--mute);font-weight:400}
+@media(max-width:600px){li{grid-template-columns:6.4em minmax(0,1fr)}li .act{grid-column:2}}
+.empty{padding:40px 0;color:var(--mute)}
+.foot{margin-top:36px;display:flex;gap:8px;flex-wrap:wrap}
+.confirm{margin-top:10px;padding:12px;background:var(--card);border-left:4px solid var(--acc)}
+.sample{font-size:13px;color:var(--mute)}
+@media print{:root{color-scheme:light}header,aside,.bar,.foot,.hint,#confirmBox,li .act{display:none!important}main{display:block;padding:0}.pat{break-inside:avoid-page}.pat summary{pointer-events:none}body{font-size:12pt}}
+</style>
+<section>
+<div class="bar">
+<div><label for="fSearch">Suchen</label><input id="fSearch" placeholder="Name oder Stichwort" autocomplete="off"></div>
+<div style="flex:0 1 160px"><label for="fFilterYear">Jahr</label><select id="fFilterYear"><option value="">Alle</option><option>2025</option><option>2026</option><option>2027</option></select></div>
+</div>
+<div class="stats" id="stats"></div>
+<div id="list"></div>
+<div class="foot">
+<button class="pri" id="bPrint">Drucken / PDF</button>
+<button id="bDl">CSV herunterladen</button>
+<button id="bCopy">Übersicht kopieren</button>
+<button id="bDemo">Beispieldaten laden</button>
+<button id="bClear">Alles löschen</button>
+</div>
+<div id="confirmBox"></div>
+<p class="hint">Die Einträge bleiben nur in diesem Browser auf diesem Gerät gespeichert.</p>
+</section>
+</main>
+
+<script>
+{
+const KEY='fast-zuordnung-v1';
+let S={entries:[]},editId=null,undo=null;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.entries))S=d}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const norm=n=>n.toLowerCase().replace(/^\s*(frau|fr\.?|herr|hr\.?|hrn\.?)\s+/,'').replace(/\s+/g,' ').trim();
+const clean=n=>n.replace(/\s+/g,' ').trim();
+const p2=n=>String(n).padStart(2,'0');
+const fmt=iso=>{const[y,m,d]=iso.split('-');return d+'.'+m+'.'+y};
+
+function parseDate(t,year){
+  t=(t||'').trim();let m;
+  if(m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))return mk(+m[1],+m[2],+m[3]);
+  if(m=t.match(/^(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?$/)){let y=m[3]?+m[3]:+year;if(y<100)y+=2000;return mk(y,+m[2],+m[1])}
+  return null;
+}
+function mk(y,m,d){const dt=new Date(y,m-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d)return null;return y+'-'+p2(m)+'-'+p2(d)}
+
+function addEntry(name,date,doku,ther){
+  name=clean(name);doku=clean(doku||'');
+  const k=norm(name);
+  if(S.entries.some(e=>norm(e.name)===k&&e.date===date&&e.doku===doku))return false;
+  S.entries.push({id:uid(),name,date,doku,ther:clean(ther||''),at:Date.now()});return true;
+}
+function say(t){$('msg').textContent=t}
+
+/* Einzeln */
+$('bAdd').addEventListener('click',()=>{
+  const name=$('fName').value.trim(),doku=$('fDoku').value,ther=$('fTher').value,y=$('fYear').value;
+  if(!name){say('Bitte einen Patienten eintragen.');return}
+  const toks=$('fDates').value.split(/[,;\s]+/).filter(Boolean);
+  if(!toks.length){say('Bitte mindestens ein Datum eintragen.');return}
+  const bad=[],dates=[];
+  toks.forEach(t=>{const d=parseDate(t,y);d?dates.push(d):bad.push(t)});
+  if(bad.length){say('Datum nicht erkannt: '+bad.join(', '));return}
+  if(editId){
+    const e=S.entries.find(x=>x.id===editId);
+    if(e){e.name=clean(name);e.date=dates[0];e.doku=clean(doku);e.ther=clean(ther)}
+    dates.slice(1).forEach(d=>addEntry(name,d,doku,ther));
+    stopEdit();say('Eintrag geändert.');
+  }else{
+    let n=0;dates.forEach(d=>{if(addEntry(name,d,doku,ther))n++});
+    say(n+' Eintrag'+(n===1?'':'e')+' für '+clean(name)+' gespeichert.'+(n<dates.length?' Doppelte übersprungen.':''));
+    $('fDates').value='';$('fDoku').value='';$('fDates').focus();
+  }
+  save();render();
+});
+function stopEdit(){editId=null;$('bAdd').textContent='Eintragen';$('bCancel').hidden=true;['fDates','fDoku'].forEach(i=>$(i).value='')}
+$('bCancel').addEventListener('click',()=>{stopEdit();say('')});
+
+/* Liste */
+const DT='(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}\\.\\d{1,2}\\.(?:\\d{4}|\\d{2}(?!\\d))?)';
+const DATE_RE=new RegExp('(^|[\\s,;:(])'+DT+'(?=$|[\\s,;:)\\-–])');
+const LEAD_RE=new RegExp('^[\\s,;:\\-–]*'+DT+'(?=$|[\\s,;:)\\-–])');
+$('bBulk').addEventListener('click',()=>{
+  const y=$('fYear').value,lines=$('fBulk').value.split(/\r?\n/);
+  let cur=null,added=0,dup=0;const errs=[];
+  lines.forEach((raw,i)=>{
+    const l=raw.trim();if(!l)return;
+    if(/[;\t|]/.test(l)){
+      const parts=l.split(/\s*[;\t|]\s*/).filter(Boolean);
+      const di=parts.findIndex(p=>parseDate(p,y));
+      if(di<0||parts.length<2){errs.push(i+1);return}
+      const date=parseDate(parts[di],y);const rest=parts.filter((_,j)=>j!==di);
+      const name=rest.shift();cur=name;
+      addEntry(name,date,rest.join(', '),'')?added++:dup++;return;
+    }
+    const m=l.match(DATE_RE);
+    if(m){
+      const idx=m.index+m[1].length;
+      const before=l.slice(0,idx).replace(/[\s,:;\-–]+$/,'');
+      let after=l.slice(idx);const dates=[];let mm;
+      while(mm=after.match(LEAD_RE)){dates.push(mm[1]);after=after.slice(mm[0].length)}
+      after=after.replace(/^[\s,:;\-–]+/,'');
+      const name=before||cur;
+      const parsed=dates.map(d=>parseDate(d,y));
+      if(!name||parsed.some(d=>!d)){errs.push(i+1);return}
+      if(before)cur=before;
+      parsed.forEach(d=>addEntry(name,d,after,'')?added++:dup++);return;
+    }
+    cur=l.replace(/:$/,'');
+  });
+  save();render();
+  let t=added+' Einträge eingelesen.';
+  if(dup)t+=' '+dup+' doppelte übersprungen.';
+  if(errs.length)t+=' Nicht erkannt: Zeile '+errs.join(', ')+'.';
+  say(t);if(!errs.length&&added)$('fBulk').value='';
+});
+
+/* Tabs */
+function tab(n){$('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2);$('p1').hidden=n!==1;$('p2').hidden=n!==2}
+$('t1').addEventListener('click',()=>tab(1));$('t2').addEventListener('click',()=>tab(2));
+
+/* Gruppieren */
+function groups(){
+  const q=$('fSearch').value.trim().toLowerCase(),fy=$('fFilterYear').value,G=new Map();
+  S.entries.forEach(e=>{
+    if(fy&&!e.date.startsWith(fy))return;
+    if(q&&!(e.name+' '+e.doku+' '+e.ther).toLowerCase().includes(q))return;
+    const k=norm(e.name);if(!G.has(k))G.set(k,{name:e.name,list:[]});G.get(k).list.push(e);
+  });
+  const arr=[...G.entries()].map(([k,g])=>(g.key=k,g.list.sort((a,b)=>a.date.localeCompare(b.date)||a.at-b.at),g));
+  return arr.sort((a,b)=>a.key.localeCompare(b.key,'de'));
+}
+const open=new Set();
+function render(){
+  const G=groups(),n=G.reduce((s,g)=>s+g.list.length,0);
+  $('names').innerHTML=[...new Map(S.entries.map(e=>[norm(e.name),e.name])).values()].map(x=>`<option value="${esc(x)}">`).join('');
+  $('stats').innerHTML=`<div><b>${G.length}</b><span>Patienten</span></div><div><b>${n}</b><span>Behandlungen</span></div>`;
+  if(!S.entries.length){$('list').innerHTML='<p class="empty">Noch nichts erfasst. Links eintragen oder eine Liste einfügen.</p>';return}
+  if(!G.length){$('list').innerHTML='<p class="empty">Keine Treffer.</p>';return}
+  $('list').innerHTML=G.map(g=>{
+    const f=g.list[0].date,l=g.list[g.list.length-1].date;
+    return `<details class="pat" data-k="${esc(g.key)}" ${open.has(g.key)||G.length<=3?'open':''}><summary><h3>${esc(g.name)}<mark>${g.list.length}</mark></h3><span class="rng">${fmt(f)}${f!==l?' – '+fmt(l):''}</span></summary><ol>`+
+    g.list.map((e,i)=>`<li class="${i&&g.list[i-1].date===e.date?'dup':''}"><time>${fmt(e.date)}</time><div>${esc(e.doku)||'<span class="th">keine Doku</span>'}${e.ther?`<div class="th">${esc(e.ther)}</div>`:''}</div><div class="act"><button data-ed="${esc(e.id)}">Bearbeiten</button><button data-del="${esc(e.id)}">Löschen</button></div></li>`).join('')+
+    `</ol></details>`}).join('');
+}
+$('list').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset?.k)d.open?open.add(d.dataset.k):open.delete(d.dataset.k)},true);
+$('list').addEventListener('click',ev=>{
+  const ed=ev.target.dataset.ed,del=ev.target.dataset.del;
+  if(del){const i=S.entries.findIndex(e=>e.id===del);if(i<0)return;undo=S.entries[i];S.entries.splice(i,1);save();render();
+    $('msg').innerHTML='Eintrag gelöscht. <button class="ghost" id="bUndo">Rückgängig</button>';
+    $('bUndo').addEventListener('click',()=>{if(undo){S.entries.push(undo);undo=null;save();render();say('Wiederhergestellt.')}})}
+  if(ed){const e=S.entries.find(x=>x.id===ed);if(!e)return;tab(1);editId=ed;
+    $('fName').value=e.name;$('fDates').value=fmt(e.date);$('fDoku').value=e.doku;$('fTher').value=e.ther;
+    $('bAdd').textContent='Änderung speichern';$('bCancel').hidden=false;say('Eintrag wird bearbeitet.');$('fDoku').focus();
+    $('fName').scrollIntoView({block:'center'})}
+});
+$('fSearch').addEventListener('input',render);$('fFilterYear').addEventListener('change',render);
+
+/* Export */
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);say(ok)}catch(e){say('Kopieren ging hier nicht. Bitte in einem anderen Browser versuchen.')}}
+$('bCopy').addEventListener('click',()=>{
+  const t=groups().map(g=>g.name+' ('+g.list.length+' Behandlungen)\n'+g.list.map(e=>fmt(e.date)+'  '+e.doku+(e.ther?'  ['+e.ther+']':'')).join('\n')).join('\n\n');
+  copy(t,'Übersicht kopiert.');
+});
+if($('bCsv'))$('bCsv').addEventListener('click',()=>{
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const t=['Patient;Datum;Doku;Therapeut'].concat(groups().flatMap(g=>g.list.map(e=>[g.name,fmt(e.date),e.doku,e.ther].map(q).join(';')))).join('\n');
+  copy(t,'CSV kopiert. In Excel einfügen.');
+});
+$('bPrint').addEventListener('click',()=>{document.querySelectorAll('#list details').forEach(d=>d.open=true);window.print()});
+$('bDl').addEventListener('click',()=>{
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const t='\ufeff'+['Patient;Datum;Doku;Therapeut'].concat(groups().flatMap(g=>g.list.map(e=>[g.name,fmt(e.date),e.doku,e.ther].map(q).join(';')))).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));
+  const d=new Date();a.download='doku-zuordnung-'+d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'.csv';
+  document.body.appendChild(a);a.click();a.remove();say('CSV-Datei gespeichert.');
+});
+
+/* Demo & löschen */
+$('bDemo').addEventListener('click',()=>{
+  const D=[['Frau Meier','12.5.2026','Treppe steigen, 6 Stufen mit Geländer'],['Herr Huber','3.5.2026','Transfer Bett – Rollstuhl geübt'],['Meier','2.5.2026','Gangschule am Rollator, 20 m'],['Fr. Meier','6.5.2026','Gangschule Rollator, Gleichgewicht im Stand'],['Herr Huber','10.5.2026','Kräftigung Beine im Sitzen'],['Frau Schmid','8.5.2026','Allgemeine Mobilisation, Atemtherapie'],['herr huber','7.5.2026','Transfer, Stehtraining am Barren']];
+  D.forEach(([n,d,t])=>addEntry(n,parseDate(d),t,'Beispiel'));save();render();say('Beispieldaten geladen (erfundene Patienten).');
+});
+$('bClear').addEventListener('click',()=>{
+  $('confirmBox').innerHTML='<div class="confirm">Wirklich alle '+S.entries.length+' Einträge löschen? Das lässt sich nicht rückgängig machen.<div class="row"><button class="pri" id="cYes">Ja, löschen</button><button id="cNo">Abbrechen</button></div></div>';
+  $('cYes').addEventListener('click',()=>{S.entries=[];save();render();$('confirmBox').innerHTML='';say('Alles gelöscht.')});
+  $('cNo').addEventListener('click',()=>$('confirmBox').innerHTML='');
+});
+
+load();render();
+}
+</script>
+</body>
+</html>
