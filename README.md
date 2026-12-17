@@ -4,30 +4,17 @@ Testtool für FaSt: Alte Behandlungsdoku, die vor der App entstanden ist, wird e
 
 ## Bedienung
 
-1. Bei **Liste einfügen** die Notizen reinkopieren. Die Reihenfolge ist egal.
-2. **Einordnen** drücken.
-3. Rechts erscheint pro Patient eine Liste, nach Datum sortiert.
+1. Patient eintragen.
+2. Ein oder mehrere Daten mit Komma eintragen, z. B. `2.5., 6.5., 12.5.`. Fehlt das Jahr, gilt das Jahr aus „Jahr ergänzen“.
+3. Doku eintragen und **Eintragen** drücken.
 
-Diese Schreibweisen werden erkannt, auch gemischt:
+Rechts erscheint pro Patient eine Liste, nach Datum sortiert. „Frau Meier“, „Fr. Meier“ und „Meier“ landen beim selben Patienten. Doppelte Einträge werden übersprungen. Einträge lassen sich bearbeiten und löschen.
 
-```
-Meier 2.5. Gangschule Rollator
-Huber, 3.5.2026, Transfer Bett–Stuhl
-12.5.; Frau Meier; Treppe 6 Stufen
-Schmid 8.5., 15.5. Atemtherapie
+Ausgeben lässt sich die Übersicht mit **Drucken / PDF**, **CSV herunterladen** (öffnet in Excel) und **Übersicht kopieren**.
 
-Frau Weber
-4.5. Mobilisation
-11.5. Gehen am Rollator
-```
+## Testmodus (nur vorübergehend)
 
-- Steht der Name allein in einer Zeile, gehören die folgenden Datumszeilen zu diesem Patienten.
-- Mehrere Daten in einer Zeile erzeugen je einen Eintrag mit derselben Doku.
-- Fehlt das Jahr, gilt das Jahr aus „Jahr ergänzen“.
-- „Frau Meier“, „Fr. Meier“ und „Meier“ landen beim selben Patienten.
-- Doppelte Einträge (gleicher Patient, gleiches Datum, gleiche Doku) werden übersprungen.
-
-Über **Einzeln** kann man außerdem einzelne Einträge erfassen oder bearbeiten. Ausgeben lässt sich die Übersicht mit **Drucken / PDF**, **CSV herunterladen** (öffnet in Excel) und **Übersicht kopieren**.
+Mit dem Haken „Testmodus“ werden die Maßnahmen (mit Komma getrennt) zufällig auf die eingetragenen Daten verteilt, 1 bis 3 pro Datum. Das ist nur zum Erzeugen von Testdaten gedacht. Solche Einträge tragen die Markierung „Test“ und lassen sich mit **Testdaten löschen** auf einmal entfernen. Die Funktion wird vor dem echten Einsatz wieder ausgebaut.
 
 ## Technik
 

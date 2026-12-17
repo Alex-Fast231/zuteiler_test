@@ -39,9 +39,9 @@ header p{margin:8px 0 0;color:var(--mute);max-width:62ch}
 <style>
 main{max-width:1240px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){main{grid-template-columns:minmax(0,380px) minmax(0,1fr)}aside{position:sticky;top:16px;align-self:start}}
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--ink)}
-.tabs button{border:0;border-radius:4px 4px 0 0;background:transparent}
-.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);margin-top:16px;min-height:44px;cursor:pointer}
+.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--ink)}
+.tag{display:inline-block;font-size:12px;background:var(--acc);color:#111;padding:0 6px;border-radius:3px;margin-left:6px;vertical-align:1px}
 .pane{padding-top:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .hint{font-size:14px;color:var(--mute);margin:6px 0 0}
@@ -51,12 +51,7 @@ pre.ex{background:var(--card);padding:10px;font-size:13px;border-radius:4px;marg
 </style>
 <main>
 <aside>
-<div class="tabs" role="tablist">
-<button role="tab" id="t2" aria-selected="true">Liste einfügen</button>
-<button role="tab" id="t1" aria-selected="false">Einzeln</button>
-</div>
-
-<div class="pane" id="p1" hidden>
+<div class="pane" id="p1">
 <label for="fName">Patient</label>
 <input id="fName" list="names" placeholder="z. B. Frau Meier" autocomplete="off">
 <datalist id="names"></datalist>
@@ -66,26 +61,13 @@ pre.ex{background:var(--card);padding:10px;font-size:13px;border-radius:4px;marg
 <textarea id="fDoku" rows="3" placeholder="Gangschule am Rollator, Treppe"></textarea>
 <label for="fTher">Therapeut (optional)</label>
 <input id="fTher" autocomplete="off">
+<label class="chk"><input type="checkbox" id="fMix"> Testmodus: Maßnahmen zufällig auf die Daten verteilen</label>
+<p class="hint" id="mixHint" hidden>Maßnahmen mit Komma oder Zeilenumbruch trennen. Jedes Datum bekommt 1 bis 3 davon. Nur für Testdaten, die Einträge sind als „Test“ markiert.</p>
 <div class="row">
 <button class="pri" id="bAdd">Eintragen</button>
 <button class="ghost" id="bCancel" hidden>Abbrechen</button>
 </div>
 <p class="hint">Ohne Jahr gilt das Jahr unten bei „Jahr ergänzen“.</p>
-</div>
-
-<div class="pane" id="p2">
-<label for="fBulk">Liste einfügen</label>
-<textarea id="fBulk" rows="10" placeholder="Zeilen hier einfügen, Reihenfolge egal"></textarea>
-<p class="hint">Jede Zeile mit Name, Datum und Doku. Diese Schreibweisen gehen, auch gemischt:</p>
-<pre class="ex">Meier 2.5. Gangschule Rollator
-Huber, 3.5.2026, Transfer Bett–Stuhl
-12.5.; Frau Meier; Treppe 6 Stufen
-Schmid 8.5., 15.5. Atemtherapie
-
-Frau Weber
-4.5. Mobilisation
-11.5. Gehen am Rollator</pre>
-<div class="row"><button class="pri" id="bBulk">Einordnen</button></div>
 </div>
 
 <label for="fYear">Jahr ergänzen</label>
@@ -131,6 +113,7 @@ li.dup time::after{content:" ·2×";color:var(--mute);font-weight:400}
 <button id="bDl">CSV herunterladen</button>
 <button id="bCopy">Übersicht kopieren</button>
 <button id="bDemo">Beispieldaten laden</button>
+<button id="bClearTest">Testdaten löschen</button>
 <button id="bClear">Alles löschen</button>
 </div>
 <div id="confirmBox"></div>
@@ -161,11 +144,11 @@ function parseDate(t,year){
 }
 function mk(y,m,d){const dt=new Date(y,m-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d)return null;return y+'-'+p2(m)+'-'+p2(d)}
 
-function addEntry(name,date,doku,ther){
+function addEntry(name,date,doku,ther,test){
   name=clean(name);doku=clean(doku||'');
   const k=norm(name);
   if(S.entries.some(e=>norm(e.name)===k&&e.date===date&&e.doku===doku))return false;
-  S.entries.push({id:uid(),name,date,doku,ther:clean(ther||''),at:Date.now()});return true;
+  S.entries.push({id:uid(),name,date,doku,ther:clean(ther||''),at:Date.now(),...(test?{test:true}:{})});return true;
 }
 function say(t){$('msg').textContent=t}
 
@@ -184,57 +167,23 @@ $('bAdd').addEventListener('click',()=>{
     dates.slice(1).forEach(d=>addEntry(name,d,doku,ther));
     stopEdit();say('Eintrag geändert.');
   }else{
-    let n=0;dates.forEach(d=>{if(addEntry(name,d,doku,ther))n++});
-    say(n+' Eintrag'+(n===1?'':'e')+' für '+clean(name)+' gespeichert.'+(n<dates.length?' Doppelte übersprungen.':''));
-    $('fDates').value='';$('fDoku').value='';$('fDates').focus();
+    let n=0;const mix=$('fMix').checked;
+    const items=doku.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+    if(mix&&items.length<2){say('Für den Testmodus mindestens zwei Maßnahmen eintragen, mit Komma getrennt.');return}
+    dates.forEach(d=>{
+      let t=doku;
+      if(mix){const sh=items.slice();for(let i=sh.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]]}
+        t=sh.slice(0,1+Math.floor(Math.random()*Math.min(3,sh.length))).join(', ')}
+      if(addEntry(name,d,t,ther,mix))n++});
+    say(n+(n===1?' Eintrag':' Einträge')+' für '+clean(name)+' gespeichert.'+(n<dates.length?' Doppelte übersprungen.':''));
+    $('fDates').value='';if(!mix)$('fDoku').value='';$('fDates').focus();
   }
   save();render();
 });
 function stopEdit(){editId=null;$('bAdd').textContent='Eintragen';$('bCancel').hidden=true;['fDates','fDoku'].forEach(i=>$(i).value='')}
 $('bCancel').addEventListener('click',()=>{stopEdit();say('')});
 
-/* Liste */
-const DT='(\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}\\.\\d{1,2}\\.(?:\\d{4}|\\d{2}(?!\\d))?)';
-const DATE_RE=new RegExp('(^|[\\s,;:(])'+DT+'(?=$|[\\s,;:)\\-–])');
-const LEAD_RE=new RegExp('^[\\s,;:\\-–]*'+DT+'(?=$|[\\s,;:)\\-–])');
-$('bBulk').addEventListener('click',()=>{
-  const y=$('fYear').value,lines=$('fBulk').value.split(/\r?\n/);
-  let cur=null,added=0,dup=0;const errs=[];
-  lines.forEach((raw,i)=>{
-    const l=raw.trim();if(!l)return;
-    if(/[;\t|]/.test(l)){
-      const parts=l.split(/\s*[;\t|]\s*/).filter(Boolean);
-      const di=parts.findIndex(p=>parseDate(p,y));
-      if(di<0||parts.length<2){errs.push(i+1);return}
-      const date=parseDate(parts[di],y);const rest=parts.filter((_,j)=>j!==di);
-      const name=rest.shift();cur=name;
-      addEntry(name,date,rest.join(', '),'')?added++:dup++;return;
-    }
-    const m=l.match(DATE_RE);
-    if(m){
-      const idx=m.index+m[1].length;
-      const before=l.slice(0,idx).replace(/[\s,:;\-–]+$/,'');
-      let after=l.slice(idx);const dates=[];let mm;
-      while(mm=after.match(LEAD_RE)){dates.push(mm[1]);after=after.slice(mm[0].length)}
-      after=after.replace(/^[\s,:;\-–]+/,'');
-      const name=before||cur;
-      const parsed=dates.map(d=>parseDate(d,y));
-      if(!name||parsed.some(d=>!d)){errs.push(i+1);return}
-      if(before)cur=before;
-      parsed.forEach(d=>addEntry(name,d,after,'')?added++:dup++);return;
-    }
-    cur=l.replace(/:$/,'');
-  });
-  save();render();
-  let t=added+' Einträge eingelesen.';
-  if(dup)t+=' '+dup+' doppelte übersprungen.';
-  if(errs.length)t+=' Nicht erkannt: Zeile '+errs.join(', ')+'.';
-  say(t);if(!errs.length&&added)$('fBulk').value='';
-});
-
-/* Tabs */
-function tab(n){$('t1').setAttribute('aria-selected',n===1);$('t2').setAttribute('aria-selected',n===2);$('p1').hidden=n!==1;$('p2').hidden=n!==2}
-$('t1').addEventListener('click',()=>tab(1));$('t2').addEventListener('click',()=>tab(2));
+$('fMix').addEventListener('change',()=>$('mixHint').hidden=!$('fMix').checked);
 
 /* Gruppieren */
 function groups(){
@@ -257,7 +206,7 @@ function render(){
   $('list').innerHTML=G.map(g=>{
     const f=g.list[0].date,l=g.list[g.list.length-1].date;
     return `<details class="pat" data-k="${esc(g.key)}" ${open.has(g.key)||G.length<=3?'open':''}><summary><h3>${esc(g.name)}<mark>${g.list.length}</mark></h3><span class="rng">${fmt(f)}${f!==l?' – '+fmt(l):''}</span></summary><ol>`+
-    g.list.map((e,i)=>`<li class="${i&&g.list[i-1].date===e.date?'dup':''}"><time>${fmt(e.date)}</time><div>${esc(e.doku)||'<span class="th">keine Doku</span>'}${e.ther?`<div class="th">${esc(e.ther)}</div>`:''}</div><div class="act"><button data-ed="${esc(e.id)}">Bearbeiten</button><button data-del="${esc(e.id)}">Löschen</button></div></li>`).join('')+
+    g.list.map((e,i)=>`<li class="${i&&g.list[i-1].date===e.date?'dup':''}"><time>${fmt(e.date)}</time><div>${esc(e.doku)||'<span class="th">keine Doku</span>'}${e.test?'<span class="tag">Test</span>':''}${e.ther?`<div class="th">${esc(e.ther)}</div>`:''}</div><div class="act"><button data-ed="${esc(e.id)}">Bearbeiten</button><button data-del="${esc(e.id)}">Löschen</button></div></li>`).join('')+
     `</ol></details>`}).join('');
 }
 $('list').addEventListener('toggle',ev=>{const d=ev.target;if(d.dataset?.k)d.open?open.add(d.dataset.k):open.delete(d.dataset.k)},true);
@@ -266,7 +215,7 @@ $('list').addEventListener('click',ev=>{
   if(del){const i=S.entries.findIndex(e=>e.id===del);if(i<0)return;undo=S.entries[i];S.entries.splice(i,1);save();render();
     $('msg').innerHTML='Eintrag gelöscht. <button class="ghost" id="bUndo">Rückgängig</button>';
     $('bUndo').addEventListener('click',()=>{if(undo){S.entries.push(undo);undo=null;save();render();say('Wiederhergestellt.')}})}
-  if(ed){const e=S.entries.find(x=>x.id===ed);if(!e)return;tab(1);editId=ed;
+  if(ed){const e=S.entries.find(x=>x.id===ed);if(!e)return;editId=ed;
     $('fName').value=e.name;$('fDates').value=fmt(e.date);$('fDoku').value=e.doku;$('fTher').value=e.ther;
     $('bAdd').textContent='Änderung speichern';$('bCancel').hidden=false;say('Eintrag wird bearbeitet.');$('fDoku').focus();
     $('fName').scrollIntoView({block:'center'})}
@@ -297,6 +246,10 @@ $('bDl').addEventListener('click',()=>{
 $('bDemo').addEventListener('click',()=>{
   const D=[['Frau Meier','12.5.2026','Treppe steigen, 6 Stufen mit Geländer'],['Herr Huber','3.5.2026','Transfer Bett – Rollstuhl geübt'],['Meier','2.5.2026','Gangschule am Rollator, 20 m'],['Fr. Meier','6.5.2026','Gangschule Rollator, Gleichgewicht im Stand'],['Herr Huber','10.5.2026','Kräftigung Beine im Sitzen'],['Frau Schmid','8.5.2026','Allgemeine Mobilisation, Atemtherapie'],['herr huber','7.5.2026','Transfer, Stehtraining am Barren']];
   D.forEach(([n,d,t])=>addEntry(n,parseDate(d),t,'Beispiel'));save();render();say('Beispieldaten geladen (erfundene Patienten).');
+});
+$('bClearTest').addEventListener('click',()=>{
+  const n=S.entries.filter(e=>e.test).length;if(!n){say('Keine Testeinträge vorhanden.');return}
+  S.entries=S.entries.filter(e=>!e.test);save();render();say(n+' Testeinträge gelöscht.');
 });
 $('bClear').addEventListener('click',()=>{
   $('confirmBox').innerHTML='<div class="confirm">Wirklich alle '+S.entries.length+' Einträge löschen? Das lässt sich nicht rückgängig machen.<div class="row"><button class="pri" id="cYes">Ja, löschen</button><button id="cNo">Abbrechen</button></div></div>';
