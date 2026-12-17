@@ -62,7 +62,7 @@ pre.ex{background:var(--card);padding:10px;font-size:13px;border-radius:4px;marg
 <label for="fTher">Therapeut (optional)</label>
 <input id="fTher" autocomplete="off">
 <label class="chk"><input type="checkbox" id="fMix"> Testmodus: Maßnahmen zufällig auf die Daten verteilen</label>
-<p class="hint" id="mixHint" hidden>Maßnahmen mit Komma oder Zeilenumbruch trennen. Jedes Datum bekommt zufällig genau eine davon. Nur für Testdaten, die Einträge sind als „Test“ markiert.</p>
+<p class="hint" id="mixHint" hidden>Maßnahmen mit Komma oder Zeilenumbruch trennen. Jedes Datum bekommt 1 bis 3 davon. Nur für Testdaten, die Einträge sind als „Test“ markiert.</p>
 <div class="row">
 <button class="pri" id="bAdd">Eintragen</button>
 <button class="ghost" id="bCancel" hidden>Abbrechen</button>
@@ -170,11 +170,10 @@ $('bAdd').addEventListener('click',()=>{
     let n=0;const mix=$('fMix').checked;
     const items=doku.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
     if(mix&&items.length<2){say('Für den Testmodus mindestens zwei Maßnahmen eintragen, mit Komma getrennt.');return}
-    let pool=[];
     dates.forEach(d=>{
       let t=doku;
-      if(mix){if(!pool.length){pool=items.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}}
-        t=pool.pop()}
+      if(mix){const sh=items.slice();for(let i=sh.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[sh[i],sh[j]]=[sh[j],sh[i]]}
+        t=sh.slice(0,1+Math.floor(Math.random()*Math.min(3,sh.length))).join(', ')}
       if(addEntry(name,d,t,ther,mix))n++});
     say(n+(n===1?' Eintrag':' Einträge')+' für '+clean(name)+' gespeichert.'+(n<dates.length?' Doppelte übersprungen.':''));
     $('fDates').value='';if(!mix)$('fDoku').value='';$('fDates').focus();
