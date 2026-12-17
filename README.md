@@ -14,7 +14,7 @@ Ausgeben lässt sich die Übersicht mit **Drucken / PDF**, **CSV herunterladen**
 
 ## Testmodus (nur vorübergehend)
 
-Mit dem Haken „Testmodus“ werden die Maßnahmen (mit Komma getrennt) zufällig auf die eingetragenen Daten verteilt, 1 bis 3 pro Datum. Das ist nur zum Erzeugen von Testdaten gedacht. Solche Einträge tragen die Markierung „Test“ und lassen sich mit **Testdaten löschen** auf einmal entfernen. Die Funktion wird vor dem echten Einsatz wieder ausgebaut.
+Mit dem Haken „Testmodus“ werden die Maßnahmen (mit Komma getrennt) zufällig auf die eingetragenen Daten verteilt, genau eine pro Datum. Das ist nur zum Erzeugen von Testdaten gedacht. Solche Einträge tragen die Markierung „Test“ und lassen sich mit **Testdaten löschen** auf einmal entfernen. Die Funktion wird vor dem echten Einsatz wieder ausgebaut.
 
 ## Technik
 
